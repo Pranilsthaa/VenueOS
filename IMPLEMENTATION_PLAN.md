@@ -26,3 +26,9 @@ Next, verify hosted sessions and implement pooled PostgreSQL access. Repeat comp
 All twelve screens now use [App Router pages](architecture.md#frontend-routes). Verified checkout recovery through reload and browser history against production builds. The editor loads its canvas dependency on demand.
 
 Before deployment, verify hosted session restoration on direct entry and measure the workspace payload with a large event catalog. The local API currently returns the full authorized snapshot.
+
+## Drizzle ORM milestone
+
+DrizzleModule now manages the local connection. The typed schema and journal cover the original migrations. Verified fresh setup, adoption of legacy data, repeat seeding, database tests and both production browser journeys. See the [database workflow](README.md#drizzle-workflow).
+
+Next, validate the schema against the intended hosted database and verify booking and payment transactions using independent PostgreSQL connections.

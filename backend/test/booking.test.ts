@@ -1,6 +1,8 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { open, one } from "../src/database/database";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { orders, promotions, seats } from "../src/database/schema";
+import { open } from "../src/database/database";
 import { setup } from "../src/database/setup";
 import { BookingService } from "../src/booking/booking.service";
 import { OrganizerService } from "../src/organizer/organizer.service";
@@ -11,7 +13,7 @@ const organizer = new OrganizerService(db);
 const buyer = "buyer";
 const outsider = "visitor";
 before(() => setup(db, true));
-after(() => db.close());
+after(() => db.$client.close());
 const reserve = (...labels: string[]) => booking.hold(buyer, { id: 1, labels });
 test("50 simultaneous holds have one winner", async () => {
   const results = await Promise.allSettled(
@@ -26,7 +28,10 @@ test("group conflict rolls back", async () => {
 });
 test("expired hold cannot pay after reassignment", async () => {
   const { id } = await reserve("C1");
-  await db.query("update orders set expires=now() where id=$1", [id]);
+  await db
+    .update(orders)
+    .set({ expires: sql`now()` })
+    .where(eq(orders.id, id));
   await reserve("C1");
   await assert.rejects(booking.pay(buyer, { id, email: "a@example.org" }));
 });
@@ -36,6 +41,7 @@ test("payment retries preserve codes and scans are atomic and scoped", async () 
   const [a, b] = await Promise.all([retry(), retry()]);
   assert.deepEqual(a, b);
   assert.equal(a.length, 1);
+  assert.ok(a[0].code);
   await assert.rejects(organizer.scan("demo1", { code: a[0].code }));
   const results = await Promise.allSettled([
     organizer.scan("demo0", { code: a[0].code }),
@@ -70,18 +76,15 @@ test("concurrent general admission purchases cannot exceed venue capacity", asyn
   );
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 8);
   assert.equal(
-    (
-      await one(
-        db,
-        "select count(*)::int as n from seats where event=$1 and code is not null",
-        event.id,
-      )
-    ).n,
+    await db.$count(
+      seats,
+      and(eq(seats.event, event.id), isNotNull(seats.code)),
+    ),
     72,
   );
 });
 test("promotion scoped to one event, server calculates total", async () => {
-  await db.query("insert into promotions values(1,'EARLY',25)");
+  await db.insert(promotions).values({ event: 1, code: "EARLY", discount: 25 });
   await assert.rejects(
     booking.hold(
       buyer,

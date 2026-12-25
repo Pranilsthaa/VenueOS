@@ -116,3 +116,12 @@ Hosted identity, pooled PostgreSQL concurrency and deployment remain unverified.
 - [x] Both Node 24 projects passed lint, typecheck and production build. Seven database tests and both production Chromium journeys passed with disposable local data.
 
 Hosted sign-in restoration and performance at production data volumes remain unverified.
+
+## Drizzle ORM
+
+- [x] Mapped all nine tables and their constraints, converted backend queries and seeds to Drizzle, and registered one NestJS Drizzle provider.
+- [x] Checked the migration journal and regenerated against the snapshot with no schema changes. Migrated a disposable copy of the legacy schema and ran the seed twice. Six events, 432 seats and the preexisting test expense were preserved with one journal entry.
+- [x] Node 24 backend lint, typecheck, build and seven database tests passed. Frontend typecheck, production build and both Chromium journeys passed against the compiled API.
+- [x] Verified conflicts for a stale venue version, a duplicate promotion and an attempt to create a promotion for another organization.
+
+Only disposable PGlite databases were used. Hosted PostgreSQL migrations and multi-connection locking remain unverified.

@@ -1,4 +1,7 @@
-import { open } from "../src/database/database";
-import { setup } from "../src/database/setup";
-const db = open(process.env.VENUE_DATA || ".data");
-setup(db, process.argv.includes("--seed")).finally(() => db.close());
+import { connect } from "../src/database/setup";
+import { config } from "../src/config";
+async function main() {
+  const db = await connect(config.data, process.argv.includes("--seed"));
+  await db.$client.close();
+}
+void main();

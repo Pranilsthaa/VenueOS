@@ -1,36 +1,33 @@
-import { PGlite } from "@electric-sql/pglite";
 import { ConflictException } from "@nestjs/common";
-export const open = (path?: string) => new PGlite(path);
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
+import { PGlite } from "@electric-sql/pglite";
+import * as schema from "./schema";
+
+export function open(path?: string) {
+  return drizzle(new PGlite(path), { schema });
+}
 export type DB = ReturnType<typeof open>;
-type Query = Pick<DB, "query">;
-export async function rows<T = Record<string, unknown>>(
-  db: Query,
-  q: string,
-  ...params: unknown[]
-) {
+
+// Conditional writes return no row for stale versions, lost holds and duplicate scans.
+export async function one<T>(query: PromiseLike<T[]>): Promise<T> {
   try {
-    return (await db.query<T>(q, params)).rows;
+    const [row] = await query;
+    if (!row) throw new ConflictException("Unavailable or already processed");
+    return row;
   } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "23505")
+    const cause = error instanceof Error ? error.cause : undefined;
+    if (cause instanceof Error && "code" in cause && cause.code === "23505")
       throw new ConflictException("That name or code is already in use.");
     throw error;
   }
 }
-export async function one<T = Record<string, unknown>>(
-  db: Query,
-  q: string,
-  ...params: unknown[]
-) {
-  const [row] = await rows<T>(db, q, ...params);
-  if (!row) throw new ConflictException("Unavailable or already processed");
-  return row;
-}
 
 export async function organization(db: DB, staff: string) {
-  const [member] = await rows<{ org: number | null }>(
-    db,
-    "select org from members where identity=$1",
-    staff,
-  );
+  const { members } = schema;
+  const [member] = await db
+    .select({ org: members.org })
+    .from(members)
+    .where(eq(members.identity, staff));
   return member?.org ?? null;
 }

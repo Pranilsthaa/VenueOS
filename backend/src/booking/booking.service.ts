@@ -1,71 +1,87 @@
 import { Injectable, ConflictException } from "@nestjs/common";
-import { PGlite } from "@electric-sql/pglite";
-import { rows, one } from "../database/database";
+import { InjectDrizzle } from "@nestjs/drizzle";
+import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { type DB, one } from "../database/database";
+import { events, orders, promotions, seats } from "../database/schema";
 import type { Reservation, Payment, Release } from "./booking.schemas";
 import { selection, orderTotal } from "./pricing";
-// Both admission modes must agree on which seats can be reclaimed.
-const available = `(booking is null or booking in (
-  select id from orders where paid is null and expires <= now()
-))`;
+
+const now = sql`now()`;
 
 @Injectable()
 export class BookingService {
-  constructor(private readonly db: PGlite) {}
+  constructor(@InjectDrizzle() private readonly db: DB) {}
 
   async hold(buyer: string, input: Reservation) {
     const { id, promo } = input;
-    return this.db.transaction(async (t) => {
-      const event = await one<{ general: boolean; price: number }>(
-        t,
-        "select general, price from events where id=$1 and starts>now() for update",
-        id,
+    return this.db.transaction(async (tx) => {
+      const event = await one(
+        tx
+          .select({ general: events.general, price: events.price })
+          .from(events)
+          .where(and(eq(events.id, id), gt(events.starts, now)))
+          .for("update"),
       );
+      if (event.price === null)
+        throw new ConflictException("Ticket price unavailable");
       const choice = selection(event.general, input);
+
+      // General admission and assigned seats must reclaim exactly the same inventory.
+      const expired = tx
+        .select({ id: orders.id })
+        .from(orders)
+        .where(and(isNull(orders.paid), lte(orders.expires, now)));
+      const available = and(
+        eq(seats.event, id),
+        or(isNull(seats.booking), inArray(seats.booking, expired)),
+      );
       let labels: string[];
-      if (choice.kind === "reserved") {
-        labels = choice.labels;
-      } else {
-        const seats = await rows<{ label: string }>(
-          t,
-          `select label from seats where event=$1 and ${available}
-           order by label limit $2`,
-          id,
-          choice.quantity,
-        );
-        if (seats.length !== choice.quantity)
+      if (choice.kind === "reserved") labels = choice.labels;
+      else {
+        const free = await tx
+          .select({ label: seats.label })
+          .from(seats)
+          .where(available)
+          .orderBy(seats.label)
+          .limit(choice.quantity);
+        if (free.length !== choice.quantity)
           throw new ConflictException("Insufficient capacity");
-        labels = seats.map((seat) => seat.label);
+        labels = free.map((seat) => seat.label);
       }
-      const discount = promo
-        ? (
-            await one<{ discount: number }>(
-              t,
-              "select discount from promotions where event=$1 and code=$2",
-              id,
-              promo,
-            )
-          ).discount
-        : 0;
-      const order = await one<{ id: string; total: number; expires: Date }>(
-        t,
-        `insert into orders(id,event,buyer,expires,total,promotion)
-         values ($1,$2,$3,now()+interval '10 minutes',$4,$5)
-         returning id,total,expires`,
-        crypto.randomUUID(),
-        id,
-        buyer,
-        orderTotal(event.price, labels.length, discount),
-        promo || null,
+      let discount = 0;
+      if (promo) {
+        const promotion = await one(
+          tx
+            .select({ discount: promotions.discount })
+            .from(promotions)
+            .where(and(eq(promotions.event, id), eq(promotions.code, promo))),
+        );
+        if (promotion.discount === null)
+          throw new ConflictException("Invalid promotion");
+        discount = promotion.discount;
+      }
+      const order = await one(
+        tx
+          .insert(orders)
+          .values({
+            id: crypto.randomUUID(),
+            event: id,
+            buyer,
+            expires: sql`now()+interval '10 minutes'`,
+            total: orderTotal(event.price, labels.length, discount),
+            promotion: promo || null,
+          })
+          .returning({
+            id: orders.id,
+            total: orders.total,
+            expires: orders.expires,
+          }),
       );
-      const assigned = await rows(
-        t,
-        `update seats set booking=$1
-         where event=$2 and label=any($3::text[]) and ${available}
-         returning label`,
-        order.id,
-        id,
-        labels,
-      );
+      const assigned = await tx
+        .update(seats)
+        .set({ booking: order.id })
+        .where(and(available, inArray(seats.label, labels)))
+        .returning({ label: seats.label });
       if (assigned.length !== labels.length)
         throw new ConflictException("Seat unavailable. Please reselect.");
       return order;
@@ -73,38 +89,44 @@ export class BookingService {
   }
 
   async pay(buyer: string, { id, email }: Payment) {
-    return this.db.transaction(async (t) => {
-      const order = await one<{ paid: Date | null }>(
-        t,
-        "select paid from orders where id=$1 and buyer=$2 for update",
-        id,
-        buyer,
+    return this.db.transaction(async (tx) => {
+      const owned = and(eq(orders.id, id), eq(orders.buyer, buyer));
+      const order = await one(
+        tx
+          .select({ paid: orders.paid })
+          .from(orders)
+          .where(owned)
+          .for("update"),
       );
       if (!order.paid) {
         await one(
-          t,
-          "update orders set paid=now(),email=$2 where id=$1 and expires>now() returning id",
-          id,
-          email,
+          tx
+            .update(orders)
+            .set({ paid: now, email })
+            .where(and(owned, gt(orders.expires, now)))
+            .returning({ id: orders.id }),
         );
-        await t.query(
-          "update seats set code=gen_random_uuid() where booking=$1",
-          [id],
-        );
+        await tx
+          .update(seats)
+          .set({ code: sql`gen_random_uuid()` })
+          .where(eq(seats.booking, id));
       }
-      return rows<{ label: string; code: string }>(
-        t,
-        "select label,code from seats where booking=$1",
-        id,
-      );
+      return tx
+        .select({ label: seats.label, code: seats.code })
+        .from(seats)
+        .where(eq(seats.booking, id));
     });
   }
+
   release(buyer: string, { id }: Release) {
     return one(
-      this.db,
-      "update orders set expires=now() where id=$1 and buyer=$2 and paid is null returning id",
-      id,
-      buyer,
+      this.db
+        .update(orders)
+        .set({ expires: now })
+        .where(
+          and(eq(orders.id, id), eq(orders.buyer, buyer), isNull(orders.paid)),
+        )
+        .returning({ id: orders.id }),
     );
   }
 }

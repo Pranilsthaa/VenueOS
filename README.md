@@ -37,6 +37,21 @@ Next.js uses Turbopack for development and production builds. It serves port 300
 
 Each workspace screen has a [direct URL](architecture.md#frontend-routes). Open `/discover` to browse events, or visit `/tickets` to resume a hold before it expires. Use the same browser profile or signed-in account.
 
+## Drizzle workflow
+
+Run these commands in `backend` with Node 24. NestJS uses Drizzle ORM with the PGlite driver. The schema lives in [schema.ts](backend/src/database/schema.ts). The local API applies pending migrations on startup.
+
+| Command | Purpose |
+|---|---|
+| `npm run db:generate -- --name add_feature` | Generate a migration after editing the schema |
+| `npm run db:check` | Check Drizzle migration history for conflicts |
+| `npm run db:migrate` | Apply pending migrations to the local database |
+| `npm run db:seed` | Apply migrations and add missing demo records |
+
+Review generated SQL for additive changes before applying it. Keep the SQL and metadata in `backend/database/drizzle` together. Stop the API before running migration or seed commands against the same data directory. Use `VENUE_DATA=memory://` for disposable runs.
+
+The first Drizzle migration incorporates the original idempotent migrations 001–003. Existing local databases can adopt it without a reset. The original SQL files remain as history. New migrations belong in the Drizzle journal.
+
 ## Verification and deployment
 
 Run `npm run lint`, `npm run typecheck` and `npm run build` in each folder. Run `npm test` in backend for the database suite. Stop development servers before testing production builds. Run the following from the repository root in three separate terminals.
