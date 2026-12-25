@@ -27,18 +27,18 @@ Empty remote verified. Node 24 available. Supabase Auth settings request blocked
 - [ ] Version control
 
 ## Phase 4 — Ticketing
-- [ ] Performance inventory
+- [x] Performance inventory
 - [ ] Ticket categories
-- [ ] Reservation engine
+- [x] Reservation engine
 - [ ] Real-time updates
-- [ ] Concurrency testing
+- [x] Concurrency testing
 
 ## Phase 5 — Customer experience
 - [ ] Public event discovery
 - [ ] Event details
 - [ ] Seat selection
 - [ ] Checkout
-- [ ] Payment simulation
+- [x] Payment simulation
 - [ ] Digital tickets
 
 ## Phase 6 — Operations
@@ -50,7 +50,7 @@ Empty remote verified. Node 24 available. Supabase Auth settings request blocked
 - [ ] Analytics
 
 ## Phase 7 — Quality
-- [ ] Demo data
+- [x] Demo data
 - [ ] Automated tests
 - [ ] Visual refinement
 - [ ] Responsive testing
@@ -59,3 +59,7 @@ Empty remote verified. Node 24 available. Supabase Auth settings request blocked
 - [ ] Documentation
 - [ ] CI
 
+
+## Backend checkpoint
+
+Local migration and seed completed twice. Five isolated tests passed, including 50 competing holds. PGlite serializes transactions. Neon CLI 9.23.0 init timed out twice. Hosted deployment and general admission concurrency remain unverified.
