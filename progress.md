@@ -87,3 +87,4 @@ Migration 003 adds expenses and promotions. Verified event-scoped discounts, net
 - [x] Installed both lockfiles independently and passed lint and strict type checks.
 - [x] Moved SQL and local data under backend. Verified the seed and seven database tests.
 - [x] Updated the setup guide and CI commands for the separate projects.
+- [x] Built both production bundles. Two Chromium tests passed, including cross-browser seat updates. Verified both dev health endpoints and six events from the persistent database.

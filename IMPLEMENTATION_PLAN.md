@@ -9,3 +9,4 @@ Local release checkpoint passed. The next priorities are hosted persistence, ver
 ## Independent applications
 
 Keep Next.js under front and NestJS under backend. Install, build and validate each from its own folder. Keep migrations and database tests with NestJS and browser tests with Next.js. Verify both services together through the frontend proxy.
+Both standalone builds, both browser journeys and the local development proxy passed verification.
