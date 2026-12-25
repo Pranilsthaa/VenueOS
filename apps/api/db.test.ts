@@ -45,3 +45,29 @@ test("cannot publish another tenant’s venue", async () => {
     }),
   );
 });
+test("concurrent general admission purchases cannot exceed venue capacity", async () => {
+  const event = await publish(db, 1, {
+    title: "Open floor",
+    general: true,
+    starts: "2040-01-02T10:00:00Z",
+    price: 1200,
+    venue: 1,
+  });
+  const results = await Promise.allSettled(
+    Array.from({ length: 12 }, async () => {
+      const o = await hold(db, "visitor", { id: event.id, quantity: 9 });
+      return pay(db, "visitor", { id: o.id, email: "guest@example.org" });
+    }),
+  );
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 8);
+  assert.equal(
+    (
+      await one(
+        db,
+        "select count(*)::int as n from seats where event=$1 and code is not null",
+        event.id,
+      )
+    ).n,
+    72,
+  );
+});

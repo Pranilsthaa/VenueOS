@@ -19,11 +19,14 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { io } from "socket.io-client";
+import { cover, decode } from "./media";
 import QR from "qrcode";
 import { createBrowserClient } from "@supabase/ssr";
 import type { Venue, Seat } from "./designer";
 const Designer = dynamic(() => import("./designer"), { ssr: false });
 type Show = {
+  general: boolean;
+  cover: boolean;
   id: number;
   title: string;
   city: string;
@@ -70,6 +73,15 @@ const links = [
   ["My tickets", Ticket],
 ] as const;
 function Poster({ show }: { show: Show }) {
+  if (show.cover)
+    return (
+      <img
+        className="poster"
+        alt=""
+        style={{ aspectRatio: "320/164", objectFit: "cover" }}
+        src={"/api/cover/" + show.id}
+      />
+    );
   const colors = [
     ["#201728", "#ff8d5b"],
     ["#f04b31", "#ffe990"],
@@ -471,13 +483,22 @@ export default function Home() {
                 apply to new events only.
               </p>
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
                   const f = new FormData(e.currentTarget);
+                  let jpeg;
+                  try {
+                    jpeg = await cover(f.get("cover") as File);
+                  } catch (e) {
+                    warn((e as Error).message);
+                    return;
+                  }
                   act(
                     "publish",
                     {
                       title: f.get("title"),
+                      cover: jpeg,
+                      general: f.has("general"),
                       venue: Number(f.get("venue")),
                       starts: new Date(
                         f.get("starts") + ":00+05:45",
@@ -507,6 +528,14 @@ export default function Home() {
                   <input type="datetime-local" name="starts" required />
                 </label>
                 <label>
+                  Cover image
+                  <input type="file" name="cover" accept="image/*" />
+                </label>
+                <label>
+                  General admission
+                  <input name="general" type="checkbox" />
+                </label>
+                <label>
                   Price (NPR)
                   <input type="number" min="1" name="price" required />
                 </label>
@@ -526,28 +555,52 @@ export default function Home() {
               </p>
               {!order ? (
                 <>
-                  <div className="canvas">
-                    <div className="map">
-                      S T A G E
-                      {show.layout.map((s) => (
-                        <button
-                          key={s.label}
-                          disabled={show.busy?.includes(s.label)}
-                          className={seats.includes(s.label) ? "primary" : ""}
-                          style={{ left: s.x + 4, top: s.y + 4 }}
-                          onClick={() =>
-                            pick(
-                              seats.includes(s.label)
-                                ? seats.filter((a) => a !== s.label)
-                                : [...seats, s.label],
-                            )
-                          }
-                        >
-                          {s.label}
-                        </button>
-                      ))}
+                  {show.general ? (
+                    <label>
+                      General admission ·{" "}
+                      {show.layout.length - (show.busy?.length || 0)} remaining
+                      <select
+                        value={seats.length}
+                        onChange={(e) =>
+                          pick(
+                            Array.from(
+                              { length: Number(e.target.value) },
+                              (_, i) => "GA " + (i + 1),
+                            ),
+                          )
+                        }
+                      >
+                        {Array.from({ length: 11 }, (_, n) => (
+                          <option key={n} value={n}>
+                            {n} tickets
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : (
+                    <div className="canvas">
+                      <div className="map">
+                        S T A G E
+                        {show.layout.map((s) => (
+                          <button
+                            key={s.label}
+                            disabled={show.busy?.includes(s.label)}
+                            className={seats.includes(s.label) ? "primary" : ""}
+                            style={{ left: s.x + 4, top: s.y + 4 }}
+                            onClick={() =>
+                              pick(
+                                seats.includes(s.label)
+                                  ? seats.filter((a) => a !== s.label)
+                                  : [...seats, s.label],
+                              )
+                            }
+                          >
+                            {s.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                   <div className="row">
                     {seats.join(", ") || "Choose up to 10 seats"}
                     <i />
@@ -556,10 +609,16 @@ export default function Home() {
                       className="primary"
                       disabled={pending || !seats.length || seats.length > 10}
                       onClick={() =>
-                        act("hold", { id, labels: seats }, (r) => {
-                          time(Date.now());
-                          reserve(r);
-                        })
+                        act(
+                          "hold",
+                          show.general
+                            ? { id, quantity: seats.length }
+                            : { id, labels: seats },
+                          (r) => {
+                            time(Date.now());
+                            reserve(r);
+                          },
+                        )
                       }
                     >
                       Reserve seats
@@ -657,6 +716,28 @@ export default function Home() {
                   });
                 }}
               >
+                <label>
+                  QR photo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      const field = e.target.form?.elements.namedItem(
+                        "code",
+                      ) as HTMLInputElement;
+                      field.value = "";
+                      if (file)
+                        try {
+                          field.value = await decode(file);
+                          warn("");
+                        } catch (e) {
+                          warn((e as Error).message);
+                        }
+                    }}
+                  />
+                </label>
                 <label>
                   Ticket code
                   <input

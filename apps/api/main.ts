@@ -71,6 +71,17 @@ class Api {
   @Get("health") health() {
     return one(db, "select true as ready");
   }
+  @Get("cover/:id") async cover(@Param("id") id: string, @Res() res: Response) {
+    const { jpeg } = await one(
+      db,
+      "select jpeg from covers where event=$1",
+      Number(id),
+    );
+    res
+      .type("image/jpeg")
+      .set("X-Content-Type-Options", "nosniff")
+      .send(Buffer.from(jpeg));
+  }
   @Get("state") async state(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -82,7 +93,7 @@ class Api {
     )[0]?.org;
     const events = await rows(
       db,
-      `select e.*,v.name,v.city,e.org=$1 as mine,
+      `select e.*,exists(select 1 from covers where event=e.id) as cover,v.name,v.city,e.org=$1 as mine,
  (select json_agg(s.label) from seats s join orders o on o.id=s.booking where s.event=e.id and (o.paid is not null or o.expires>now())) busy,
  (select count(*)::int from seats s where s.event=e.id and s.code is not null) sold
  from events e join venues v on v.id=e.venue order by e.starts`,

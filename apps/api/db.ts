@@ -40,6 +40,12 @@ export const venue = z.object({
 });
 export const event = z.object({
   title: name,
+  general: z.boolean().default(false),
+  cover: z
+    .string()
+    .max(85000)
+    .regex(/^\/9j\/[a-zA-Z0-9+/=]+$/)
+    .optional(),
   starts: z.iso.datetime(),
   price: z.int().min(1).max(100000000),
   venue: z.int(),
@@ -49,22 +55,29 @@ export async function publish(db: DB, org: number, input: unknown) {
   return db.transaction(async (t) => {
     const data = await one(
       t,
-      "insert into events(org,venue,title,starts,price,layout) select org,id,$3,$4,$5,layout from venues where id=$1 and org=$2 returning *",
+      "insert into events(org,venue,title,starts,price,layout,general) select org,id,$3,$4,$5,layout,$6 from venues where id=$1 and org=$2 returning *",
       e.venue,
       org,
       e.title,
       e.starts,
       e.price,
+      e.general,
     );
     await t.query(
       "insert into seats(event,label) select id,s->>'label' from events,jsonb_array_elements(layout) s where id=$1",
       [data.id],
     );
+    if (e.cover)
+      await t.query("insert into covers values($1,$2)", [
+        data.id,
+        Buffer.from(e.cover, "base64"),
+      ]);
     return data;
   });
 }
 export async function setup(db: DB, seed = false) {
   await db.exec(readFileSync("packages/database/001.sql", "utf8"));
+  await db.exec(readFileSync("packages/database/002.sql", "utf8"));
   if (!seed) return;
   const names = [
     "Afterglow Music Festival",
@@ -132,10 +145,36 @@ export async function membership(db: DB, user: string) {
   return Number(m.org);
 }
 export async function hold(db: DB, user: string, input: unknown) {
-  const { id, labels } = z
-    .object({ id: z.int(), labels: z.array(z.string().max(5)).min(1).max(10) })
+  const {
+    id,
+    labels: requested,
+    quantity,
+  } = z
+    .object({
+      id: z.int(),
+      labels: z.array(z.string().max(5)).min(1).max(10).optional(),
+      quantity: z.int().min(1).max(10).optional(),
+    })
     .parse(input);
   return db.transaction(async (t) => {
+    const event = await one(
+      t,
+      "select general from events where id=$1 for update",
+      id,
+    );
+    if (event.general ? !quantity : !requested) throw new BadRequestException();
+    const labels = event.general
+      ? (
+          await rows(
+            t,
+            "select label from seats where event=$1 and (booking is null or booking in(select id from orders where paid is null and expires<=now())) order by label limit $2",
+            id,
+            quantity,
+          )
+        ).map((r) => r.label)
+      : requested!;
+    if (event.general && labels.length !== quantity)
+      throw new ConflictException("Insufficient capacity");
     const o = await one(
       t,
       "insert into orders(id,event,buyer,expires,total) select $1,id,$2,now()+interval '10 minutes',price*$3 from events where id=$4 and starts>now() returning *",

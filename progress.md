@@ -42,7 +42,7 @@ Empty remote verified. Node 24 available. Supabase Auth settings request blocked
 - [x] Digital tickets
 
 ## Phase 6 — Operations
-- [ ] QR check-in
+- [x] QR check-in (photo upload and code entry)
 - [ ] Booking management
 - [x] Attendees
 - [ ] Promotions
@@ -67,3 +67,7 @@ Local migration and seed completed twice. Five isolated tests passed, including 
 ## Web checkpoint
 
 Production build passed. Playwright verified layout generation and persistence after reload, event publication, discovery, checkout, digital ticket, mobile code entry and duplicate rejection. Cards use original SVG art. Local demo only. Remaining items include camera scanning, full CRUD and hosted identity.
+
+## Admission and media checkpoint
+
+Six isolated tests passed. General admission sold 72 of 72 places across twelve competing nine-ticket requests. Chromium verified cover upload, retrieval and QR photo decoding. Covers use local PostgreSQL bytea. Live camera streaming and Neon Object Storage remain open.

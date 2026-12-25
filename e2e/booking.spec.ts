@@ -24,9 +24,22 @@ test("design, publish, book and scan", async ({ page: p }) => {
   await p.locator("select").selectOption({ label: title });
   await fill("Starts in Nepal", "2039-10-08T17:30");
   await fill("Price (NPR)", "500");
+  await p.getByLabel("Cover image").setInputFiles("docs/screens/dashboard.png");
   await click("Publish event");
   await expect(p.getByRole("heading", { name: title })).toBeVisible();
   await click("Discover");
+  await expect(p.locator("img.poster").first()).toHaveJSProperty(
+    "complete",
+    true,
+  );
+  await expect
+    .poll(() =>
+      p
+        .locator("img.poster")
+        .first()
+        .evaluate((el) => (el as HTMLImageElement).naturalWidth),
+    )
+    .toBeGreaterThan(0);
   await p.getByRole("heading", { name: title }).click();
   await click("A1");
   await click("Reserve seats");
@@ -36,6 +49,8 @@ test("design, publish, book and scan", async ({ page: p }) => {
   await p.setViewportSize({ width: 390, height: 844 });
   await p.screenshot({ path: "test-results/ticket.png", fullPage: true });
   await click("Check-in");
+  await p.getByLabel("QR photo").setInputFiles("test-results/ticket.png");
+  await expect(p.getByLabel("Ticket code")).toHaveValue(code);
   await fill("Ticket code", code);
   await click("Admit guest");
   await expect(p.getByText(/Admitted/)).toBeVisible();
