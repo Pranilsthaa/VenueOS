@@ -10,3 +10,13 @@ Local release checkpoint passed. The next priorities are hosted persistence, ver
 
 Keep Next.js under front and NestJS under backend. Install, build and validate each from its own folder. Keep migrations and database tests with NestJS and browser tests with Next.js. Verify both services together through the frontend proxy.
 Both standalone builds, both browser journeys and the local development proxy passed verification.
+
+## Architecture milestone
+
+Completed the [layer and feature split](architecture.md#code-boundaries) and switched both frontend scripts to Turbopack. Node 24 lint, typecheck, builds, seven database tests and both browser journeys passed locally. See [progress](progress.md#architecture-and-turbopack-checkpoint) for the verification scope.
+
+## NestJS feature modules
+
+Replaced the intermediate Workspace and Store wrappers with BookingModule, OrganizerModule and WorkspaceModule. DatabaseModule provides one local database. The Nest CLI builds the production entry point, and CI runs the compiled API. Both browser journeys and seven service tests passed with local data. See [architecture](architecture.md#code-boundaries) for the request flow.
+
+Next, verify hosted sessions and implement pooled PostgreSQL access. Repeat competing reservations across independent connections before enabling hosted sales. Keep the existing HTTP routes stable and add coverage for recovering an active hold after refresh.

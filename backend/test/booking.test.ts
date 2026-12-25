@@ -1,10 +1,18 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { open, setup, membership, hold, pay, scan, publish, one } from "./db";
+import { open, one } from "../src/database/database";
+import { setup } from "../src/database/setup";
+import { BookingService } from "../src/booking/booking.service";
+import { OrganizerService } from "../src/organizer/organizer.service";
+import { reservation } from "../src/booking/booking.schemas";
 const db = open();
+const booking = new BookingService(db);
+const organizer = new OrganizerService(db);
+const buyer = "buyer";
+const outsider = "visitor";
 before(() => setup(db, true));
 after(() => db.close());
-const reserve = (...labels: string[]) => hold(db, "buyer", { id: 1, labels });
+const reserve = (...labels: string[]) => booking.hold(buyer, { id: 1, labels });
 test("50 simultaneous holds have one winner", async () => {
   const results = await Promise.allSettled(
     Array.from({ length: 50 }, () => reserve("A1")),
@@ -20,24 +28,25 @@ test("expired hold cannot pay after reassignment", async () => {
   const { id } = await reserve("C1");
   await db.query("update orders set expires=now() where id=$1", [id]);
   await reserve("C1");
-  await assert.rejects(pay(db, "buyer", { id, email: "a@example.org" }));
+  await assert.rejects(booking.pay(buyer, { id, email: "a@example.org" }));
 });
 test("payment retries preserve codes and scans are atomic and scoped", async () => {
   const { id } = await reserve("D1");
-  const retry = () => pay(db, "buyer", { id, email: "a@example.org" });
+  const retry = () => booking.pay(buyer, { id, email: "a@example.org" });
   const [a, b] = await Promise.all([retry(), retry()]);
   assert.deepEqual(a, b);
   assert.equal(a.length, 1);
-  await assert.rejects(scan(db, await membership(db, "demo1"), a[0].code));
+  await assert.rejects(organizer.scan("demo1", { code: a[0].code }));
   const results = await Promise.allSettled([
-    scan(db, 1, a[0].code),
-    scan(db, 1, a[0].code),
+    organizer.scan("demo0", { code: a[0].code }),
+    organizer.scan("demo0", { code: a[0].code }),
   ]);
   assert.equal(results.filter((x) => x.status === "fulfilled").length, 1);
 });
 test("cannot publish another tenant’s venue", async () => {
   await assert.rejects(
-    publish(db, await membership(db, "demo1"), {
+    organizer.publish("demo1", {
+      general: false,
       venue: 1,
       title: "Invalid",
       starts: new Date().toISOString(),
@@ -46,7 +55,7 @@ test("cannot publish another tenant’s venue", async () => {
   );
 });
 test("concurrent general admission purchases cannot exceed venue capacity", async () => {
-  const event = await publish(db, 1, {
+  const event = await organizer.publish("demo0", {
     title: "Open floor",
     general: true,
     starts: "2040-01-02T10:00:00Z",
@@ -55,8 +64,8 @@ test("concurrent general admission purchases cannot exceed venue capacity", asyn
   });
   const results = await Promise.allSettled(
     Array.from({ length: 12 }, async () => {
-      const o = await hold(db, "visitor", { id: event.id, quantity: 9 });
-      return pay(db, "visitor", { id: o.id, email: "guest@example.org" });
+      const o = await booking.hold(outsider, { id: event.id, quantity: 9 });
+      return booking.pay(outsider, { id: o.id, email: "guest@example.org" });
     }),
   );
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 8);
@@ -74,12 +83,18 @@ test("concurrent general admission purchases cannot exceed venue capacity", asyn
 test("promotion scoped to one event, server calculates total", async () => {
   await db.query("insert into promotions values(1,'EARLY',25)");
   await assert.rejects(
-    hold(db, "buyer", { id: 2, labels: ["F1"], promo: "early" }),
+    booking.hold(
+      buyer,
+      reservation.parse({ id: 2, labels: ["F1"], promo: "early" }),
+    ),
   );
-  const order = await hold(db, "buyer", {
-    id: 1,
-    labels: ["F1", "F2"],
-    promo: "early",
-  });
+  const order = await booking.hold(
+    buyer,
+    reservation.parse({
+      id: 1,
+      labels: ["F1", "F2"],
+      promo: "early",
+    }),
+  );
   assert.equal(order.total, 225000);
 });

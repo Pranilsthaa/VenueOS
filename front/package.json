@@ -2,10 +2,10 @@
   "name": "venueos-front",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack -H 127.0.0.1",
-    "build": "next build --webpack",
+    "dev": "next dev --turbopack -H 127.0.0.1",
+    "build": "next build --turbopack",
     "start": "next start -H 127.0.0.1",
-    "lint": "eslint app e2e && prettier --check \"app/*.{ts,tsx,css}\"",
+    "lint": "eslint app e2e && prettier --check \"app/**/*.{ts,tsx,css}\"",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit"
   },

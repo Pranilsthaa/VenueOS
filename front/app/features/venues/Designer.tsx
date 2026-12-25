@@ -1,13 +1,6 @@
-import { Stage, Layer, Circle, Text, Group } from "react-konva";
 import { useState } from "react";
-export type Seat = { label: string; x: number; y: number };
-export type Venue = {
-  id: number;
-  name: string;
-  city: string;
-  layout: Seat[];
-  version: number;
-};
+import { Circle, Group, Layer, Stage, Text } from "react-konva";
+import type { Seat, Venue } from "../../shared/models";
 export default function Designer({
   venue,
   save,

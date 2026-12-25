@@ -2,6 +2,26 @@
 
 Next.js App Router proxies same-origin requests to a NestJS modular monolith. Server-side membership checks scope writes. PostgreSQL transactions own ticket allocation and check-in. Use local embedded PostgreSQL (PGlite) in a single API process for offline development. Hosted deployments require independent Supabase token verification, pooled Neon PostgreSQL and object storage. Keep credentials outside source control.
 
+## Code boundaries
+
+The two npm projects build independently. The HTTP contract below connects them.
+
+| Location | Responsibility |
+|---|---|
+| `backend/src/main.ts` and `app.module.ts` | Bootstrap Nest, apply the API prefix and register feature modules, the guard, validation pipe and refresh interceptor |
+| `backend/src/auth` | Identify buyers and staff on every protected request. Only health and JPEG reads are public |
+| `backend/src/booking` | Reserve inventory, calculate discounted prices, release holds and issue tickets |
+| `backend/src/organizer` | Check membership, save venues, publish events, manage promotions and expenses, and admit guests |
+| `backend/src/workspace` | Read scoped workspace state, summarize sales, serve covers and report database readiness |
+| `backend/src/database` | Open and close the shared PGlite instance, apply local migrations and expose common query helpers |
+| `front/app/page.tsx` | Compose the selected screen and coordinate navigation and active holds |
+| `front/app/features` | Own each workflow's forms, rendering and local state |
+| `front/app/shared` | Provide the shell, client models, HTTP client, live state hook, formatting and media helpers |
+
+Each Nest feature keeps its controller, service and request schemas together. Controllers handle HTTP and delegate to services. The global StandardSchemaValidationPipe checks the Zod schemas declared on request bodies. Services receive the database through constructor injection. DatabaseModule exports one connection to all three features. SQL migrations live in `backend/database`.
+
+For checkout, follow `front/app/features/booking/Checkout.tsx` through `shared/api.ts` to `BookingController.hold` and `BookingService.hold`. The service locks the event, calculates the group price and assigns all seats in one transaction. A successful POST triggers a refresh. The client ignores stale responses and polls every 15 seconds as a fallback.
+
 ## Current data model
 
 ```mermaid
@@ -21,21 +41,23 @@ The event snapshot and seat rows are created together. A version predicate preve
 
 ## HTTP contract
 
-All routes below use /api. POST bodies are JSON. The local API sets a buyer cookie. In hosted mode send a Supabase bearer token. The API derives staff membership from the identity. State responses are private and uncached. Conflicts return HTTP 409. Socket.IO on /api/live emits refresh after successful mutations and carries no ticket data.
+All routes below use /api. POST bodies are JSON. The local API sets a buyer cookie. In hosted mode send a Supabase bearer token. The API derives staff membership from the identity. State responses are private and uncached. Payment, release and scan actions return HTTP 200. Creation requests return 201. Missing covers return 404. Conflicts return 409. Socket.IO on /api/live emits refresh after successful mutations and carries no ticket data.
 
 | Method and path | Input or output |
 |---|---|
 | GET health | Database readiness |
-| GET state | Published events and busy labels, own tickets, member venues, attendee records, expenses and promotions |
+| GET state | Published events and busy labels, own tickets, member venues, attendee records, expenses, promotions and finance totals |
 | GET cover/:id | JPEG for one event |
 | POST venue | name, city, layout of x, y, label objects. Supply id and version for updates |
-| POST publish | title, venue, starts as UTC ISO timestamp, price, optional general and JPEG base64 cover |
+| POST publish | title, venue, starts as UTC ISO timestamp, price, optional general and JPEG base64 cover. Returns the event ID |
 | POST hold | Event id, labels or general admission quantity, optional promo. Returns order id, total and expires |
 | POST release | Unpaid order id |
 | POST pay | Order id and email. Returns seat labels and ticket codes |
 | POST scan | Ticket code. Returns title and label |
 | POST expense | event, description, amount |
 | POST promo | event, code, discount percentage |
+
+The state response includes `finance` with `orders`, `sales`, `costs`, `net` and a sparse `byEvent` map keyed by event ID. Missing entries represent zero activity. Amounts are integer paisa. The server counts each paid order once across its attendee rows.
 
 ## Design
 

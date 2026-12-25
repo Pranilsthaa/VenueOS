@@ -2,15 +2,17 @@
   "name": "venueos-backend",
   "private": true,
   "scripts": {
-    "dev": "tsx watch main.ts",
+    "dev": "nest start --watch",
     "demo": "VENUE_DEMO=1 npm run dev",
-    "build": "tsc",
-    "start": "node dist/main.js",
-    "test": "tsx --test *.test.ts",
-    "lint": "eslint \"*.ts\" && prettier --check \"*.ts\"",
-    "db:migrate": "tsx setup.ts",
-    "db:seed": "tsx setup.ts --seed",
-    "typecheck": "tsc --noEmit"
+    "build": "nest build",
+    "start": "nest start",
+    "test": "tsx --test test/*.test.ts",
+    "lint": "eslint src test scripts && prettier --check \"{src,test,scripts}/**/*.ts\"",
+    "db:migrate": "tsx scripts/setup.ts",
+    "db:seed": "tsx scripts/setup.ts --seed",
+    "typecheck": "tsc --noEmit",
+    "start:dev": "npm run dev",
+    "start:prod": "node dist/main.js"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
@@ -18,7 +20,6 @@
     "@nestjs/core": "^12.7.6",
     "@nestjs/platform-express": "^12.7.6",
     "@supabase/supabase-js": "^2.121.0",
-    "drizzle-orm": "^0.45.4",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "socket.io": "^4.8.4",
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@nestjs/cli": "^12.1.0",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
     "eslint": "^9.39.5",

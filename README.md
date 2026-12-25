@@ -16,6 +16,8 @@ npm ci
 npm run demo
 ```
 
+The backend uses the Nest CLI. `npm run demo` starts watch mode with local organizer access. `npm run start:dev` starts watch mode using the configured identity settings. `npm run build` compiles the API and `npm run start:prod` runs the compiled server. See the [feature map](architecture.md#code-boundaries) for the project layout.
+
 **Terminal 2 — Next.js frontend**
 
 ```sh
@@ -24,7 +26,7 @@ npm ci
 npm run dev
 ```
 
-Next.js serves port 3000 and proxies /api to NestJS on port 4000. Wait for GET /api/health to return {"ready":true}. The demo starts both on loopback. It uses embedded PostgreSQL in the ignored backend/.data folder. Run one API process per data directory. Startup applies additive SQL and seeds two organizations and six venues. From backend with the API stopped, npm run db:migrate and npm run db:seed also work separately.
+Next.js uses Turbopack for development and production builds. It serves port 3000 and proxies /api to NestJS on port 4000. Wait for GET /api/health to return {"ready":true}. The demo starts both on loopback. It uses embedded PostgreSQL in the ignored backend/.data folder. Run one API process per data directory. Startup applies additive SQL and seeds two organizations and six venues. From backend with the API stopped, npm run db:migrate and npm run db:seed also work separately.
 
 **Keep demo mode private.** Each visitor gets organizer permissions in Valley Collective. Simulated payments move no money. Use fictional addresses. A local HTTP-only cookie identifies a buyer and their tickets for 30 days. Clearing the cookie loses access.
 
@@ -39,7 +41,7 @@ Run `npm run lint`, `npm run typecheck` and `npm run build` in each folder. Run 
 
 ```sh
 # Terminal 1
-VENUE_DEMO=1 VENUE_DATA=memory:// npm --prefix backend start
+VENUE_DEMO=1 VENUE_DATA=memory:// npm --prefix backend run start:prod
 # Terminal 2
 npm --prefix front start
 # Terminal 3, once /api/health responds

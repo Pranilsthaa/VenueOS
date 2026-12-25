@@ -88,3 +88,22 @@ Migration 003 adds expenses and promotions. Verified event-scoped discounts, net
 - [x] Moved SQL and local data under backend. Verified the seed and seven database tests.
 - [x] Updated the setup guide and CI commands for the separate projects.
 - [x] Built both production bundles. Two Chromium tests passed, including cross-browser seat updates. Verified both dev health endpoints and six events from the persistent database.
+
+## Architecture and Turbopack checkpoint
+
+- [x] Split NestJS HTTP, application, domain and PostgreSQL responsibilities. Existing database tests run through the application service.
+- [x] Split the Next.js page into feature components and shared client utilities. Both dev and build use Turbopack.
+- [x] Node 24 lint, typecheck and production build passed in both projects. All seven database tests passed.
+- [x] Both Playwright journeys passed in development and production with installed Chromium revision 1254 via CHROMIUM_PATH. Verified publishing through QR check-in and live seat holds and releases across browsers.
+- [x] Manual production API checks confirmed a two-seat purchase counted once, an empty selection returned 400 and a duplicate promotion returned 409.
+
+All verification used in-memory PGlite. Hosted authentication, independent PostgreSQL connections and persistent hold recovery remain open.
+
+## NestJS feature modules
+
+- [x] Installed the six official NestJS skills under `backend/.agents/skills` and switched the API to Nest CLI development and production builds.
+- [x] Grouped controllers, services and schemas by feature. Moved identity checks into a guard and validation into Nest's schema pipe. Added shutdown hooks for live connections and PGlite.
+- [x] Verified lint, typecheck and builds in both Node 24 projects. All seven database tests and both Chromium journeys passed. Browser verification used the compiled Nest API, the existing Turbopack development server and Chromium revision 1254.
+- [x] Ran migration and seed commands against temporary databases. Checked public health, missing cover (404), missing token (401) and invalid hold (400).
+
+Hosted identity, pooled PostgreSQL concurrency and deployment remain unverified. No existing application data was migrated or reset.

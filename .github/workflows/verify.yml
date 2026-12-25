@@ -29,7 +29,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test both services
         run: |
-          VENUE_DEMO=1 VENUE_DATA=memory:// npm --prefix backend start &
+          VENUE_DEMO=1 VENUE_DATA=memory:// npm --prefix backend run start:prod &
           npm --prefix front start &
           curl --retry 40 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4000/api/health
           curl --retry 40 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/api/health
