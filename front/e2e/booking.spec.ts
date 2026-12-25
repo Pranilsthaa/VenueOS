@@ -24,7 +24,7 @@ test("design, publish, book and scan", async ({ page: p }) => {
   await p.locator("select").selectOption({ label: title });
   await fill("Starts in Nepal", "2039-10-08T17:30");
   await fill("Price (NPR)", "500");
-  await p.getByLabel("Cover image").setInputFiles("docs/screens/dashboard.png");
+  await p.getByLabel("Cover image").setInputFiles("screens/dashboard.png");
   await click("Publish event");
   await expect(p.getByRole("heading", { name: title })).toBeVisible();
   await click("Overview");

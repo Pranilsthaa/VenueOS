@@ -80,3 +80,10 @@ Six isolated tests passed. General admission sold 72 of 72 places across twelve 
 ## Finance and release checkpoint
 
 Migration 003 adds expenses and promotions. Verified event-scoped discounts, net sales inputs and the discounted order amount. Fixed Socket.IO forwarding and verified live holds and releases between two browsers. Clean npm ci, seed, ESLint, formatting, strict typecheck and production build passed. Seven database tests and two Chromium tests passed. Cloud installation and startup instructions saved as a draft. Publication and hosted integration tests are outstanding.
+
+## Independent application setup
+
+- [x] Replaced npm workspaces and Turbo with separate front and backend projects.
+- [x] Installed both lockfiles independently and passed lint and strict type checks.
+- [x] Moved SQL and local data under backend. Verified the seed and seven database tests.
+- [x] Updated the setup guide and CI commands for the separate projects.

@@ -76,9 +76,9 @@ export async function publish(db: DB, org: number, input: unknown) {
   });
 }
 export async function setup(db: DB, seed = false) {
-  await db.exec(readFileSync("packages/database/001.sql", "utf8"));
-  await db.exec(readFileSync("packages/database/002.sql", "utf8"));
-  await db.exec(readFileSync("packages/database/003.sql", "utf8"));
+  await db.exec(readFileSync("database/001.sql", "utf8"));
+  await db.exec(readFileSync("database/002.sql", "utf8"));
+  await db.exec(readFileSync("database/003.sql", "utf8"));
   if (!seed) return;
   const names = [
     "Afterglow Music Festival",

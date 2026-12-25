@@ -39,4 +39,4 @@ All routes below use /api. POST bodies are JSON. The local API sets a buyer cook
 
 ## Design
 
-Inter Variable is served locally. apps/web/app/style.css defines light and dark surface, border, foreground, muted text and violet accent tokens. The desktop rail collapses to icons and becomes bottom navigation at 760px. Event cards use generated SVG prints unless a cover was uploaded. The Konva editor and seat picker share a 600 by 400 coordinate space. Input dates use Nepal time.
+Inter Variable is served locally. front/app/style.css defines light and dark surface, border, foreground, muted text and violet accent tokens. The desktop rail collapses to icons and becomes bottom navigation at 760px. Event cards use generated SVG prints unless a cover was uploaded. The Konva editor and seat picker share a 600 by 400 coordinate space. Input dates use Nepal time.

@@ -11,13 +11,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: |
-          VENUE_DEMO=1 VENUE_DATA=memory:// npm start &
+      - name: Check NestJS
+        working-directory: backend
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Check Next.js
+        working-directory: front
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Test both services
+        run: |
+          VENUE_DEMO=1 VENUE_DATA=memory:// npm --prefix backend start &
+          npm --prefix front start &
+          curl --retry 40 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4000/api/health
           curl --retry 40 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/api/health
-          npm run test:e2e
+          npm --prefix front run test:e2e
