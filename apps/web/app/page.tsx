@@ -45,12 +45,26 @@ type TicketData = {
   scanned: string;
 };
 type State = {
+  expenses: {
+    event: number;
+    description: string;
+    amount: number;
+    id: number;
+  }[];
+  promotions: { event: number; code: string; discount: number }[];
   demo: boolean;
   org: string;
   venues: Venue[];
   events: Show[];
   tickets: TicketData[];
-  bookings: { email: string; title: string; label: string; scanned: string }[];
+  bookings: {
+    id: string;
+    total: number;
+    email: string;
+    title: string;
+    label: string;
+    scanned: string;
+  }[];
 };
 type Order = { id: string; total: number; expires: string };
 const money = (n: number) => "NPR " + (n / 100).toLocaleString("en-US");
@@ -209,6 +223,7 @@ export default function Home() {
     [now, time] = useState(Date.now()),
     [pending, lock] = useState(false),
     [notice, say] = useState("");
+  const [promo, coupon] = useState("");
   const input = useRef<HTMLInputElement>(null);
   async function load() {
     try {
@@ -219,7 +234,11 @@ export default function Home() {
   }
   useEffect(() => {
     load();
-    const socket = io({ path: "/api/live", transports: ["websocket"] });
+    const socket = io({
+      path: "/api/live",
+      addTrailingSlash: false,
+      transports: ["polling", "websocket"],
+    });
     socket.on("refresh", load);
     const timer = setInterval(load, 15000);
     function keyboard(e: KeyboardEvent) {
@@ -242,6 +261,7 @@ export default function Home() {
     }
   }, [order]);
   function nav(next: string, key = 0) {
+    coupon("");
     select(key);
     go(next);
     search("");
@@ -249,7 +269,11 @@ export default function Home() {
     say("");
     pick([]);
   }
-  async function act(action: string, body: unknown, done: (r: any) => void) {
+  async function act<T = unknown>(
+    action: string,
+    body: unknown,
+    done: (r: T) => void,
+  ) {
     lock(true);
     warn("");
     say("");
@@ -307,6 +331,9 @@ export default function Home() {
   const list = (page === "Discover" ? events : mine).filter((e) =>
     matches([e.title, e.name, e.city].join(" ")),
   );
+  const ledger = [...new Map(bookings.map((b) => [b.id, b])).values()];
+  const sales = ledger.reduce((n, b) => n + b.total, 0);
+  const costs = data.expenses.reduce((n, b) => n + b.amount, 0);
   const overview = page === "Overview",
     browse = ["Overview", "Events", "Discover"].includes(page);
   const remaining = order
@@ -393,12 +420,137 @@ export default function Home() {
           {error && <p role="alert">{error}</p>}
           {notice && <p role="status">{notice}</p>}
           {overview && (
+            <div className="row">
+              <button onClick={() => nav("Finance")}>
+                Finance & promotions <ArrowRight size={15} />
+              </button>
+            </div>
+          )}
+          {page === "Finance" && (
+            <>
+              <section>
+                <h2>{money(sales - costs)} net</h2>
+                <p>
+                  {money(sales)} sales · {money(costs)} expenses ·{" "}
+                  {ledger.length} orders
+                </p>
+                {mine.map((e) => {
+                  const sold = ledger
+                    .filter((b) => b.title === e.title)
+                    .reduce((n, b) => n + b.total, 0);
+                  const spent = data.expenses
+                    .filter((x) => x.event === e.id)
+                    .reduce((n, x) => n + x.amount, 0);
+                  return (
+                    <article key={e.id}>
+                      <div className="row">
+                        <b>{e.title}</b>
+                        <i />
+                        {money(sold - spent)} net ·{" "}
+                        {Math.round((e.sold / e.layout.length) * 100)}% sold
+                      </div>
+                      <progress max={e.layout.length} value={e.sold} />
+                      {data.expenses
+                        .filter((x) => x.event === e.id)
+                        .map((x) => (
+                          <p key={x.id}>
+                            {x.description} · {money(x.amount)}
+                          </p>
+                        ))}
+                      {data.promotions
+                        .filter((x) => x.event === e.id)
+                        .map((x) => (
+                          <p key={x.code}>
+                            {x.code} · {x.discount}% off
+                          </p>
+                        ))}
+                    </article>
+                  );
+                })}
+              </section>
+              {["expense", "promo"].map((action) => (
+                <section key={action}>
+                  <h2>
+                    {action === "expense"
+                      ? "Record expense"
+                      : "Create promo code"}
+                  </h2>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const form = e.currentTarget;
+                      const f = new FormData(form);
+                      act(
+                        action,
+                        {
+                          event: Number(f.get("event")),
+                          description: f.get("description"),
+                          amount: 100 * Number(f.get("amount")),
+                          code: f.get("code"),
+                          discount: Number(f.get("discount")),
+                        },
+                        () => {
+                          form.reset();
+                          say("Saved");
+                        },
+                      );
+                    }}
+                  >
+                    <label>
+                      Event
+                      <select name="event" required>
+                        {mine.map((e) => (
+                          <option key={e.id} value={e.id}>
+                            {e.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {action === "expense" ? (
+                      <>
+                        <label>
+                          Description
+                          <input name="description" required />
+                        </label>
+                        <label>
+                          Amount (NPR)
+                          <input name="amount" type="number" min="1" required />
+                        </label>
+                      </>
+                    ) : (
+                      <>
+                        <label>
+                          Code
+                          <input
+                            name="code"
+                            required
+                            pattern="[A-Za-z0-9]{3,30}"
+                          />
+                        </label>
+                        <label>
+                          Discount (%)
+                          <input
+                            type="number"
+                            name="discount"
+                            min="1"
+                            max="100"
+                            required
+                          />
+                        </label>
+                      </>
+                    )}
+                    <button className="primary" disabled={pending}>
+                      Save {action}
+                    </button>
+                  </form>
+                </section>
+              ))}
+            </>
+          )}
+          {overview && (
             <section className="stats">
               {[
-                [
-                  "Gross sales",
-                  money(mine.reduce((a, b) => a + b.price * b.sold, 0)),
-                ],
+                ["Gross sales", money(sales)],
                 ["Tickets sold", bookings.length],
                 ["Checked in", bookings.filter((b) => b.scanned).length],
                 ["Events published", mine.length],
@@ -602,6 +754,13 @@ export default function Home() {
                     </div>
                   )}
                   <div className="row">
+                    <label>
+                      Promo code
+                      <input
+                        value={promo}
+                        onChange={(e) => coupon(e.target.value)}
+                      />
+                    </label>
                     {seats.join(", ") || "Choose up to 10 seats"}
                     <i />
                     {money(seats.length * show.price)}
@@ -612,11 +771,11 @@ export default function Home() {
                         act(
                           "hold",
                           show.general
-                            ? { id, quantity: seats.length }
-                            : { id, labels: seats },
+                            ? { id, promo, quantity: seats.length }
+                            : { id, promo, labels: seats },
                           (r) => {
                             time(Date.now());
-                            reserve(r);
+                            reserve(r as Order);
                           },
                         )
                       }
@@ -710,10 +869,14 @@ export default function Home() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   const f = e.currentTarget;
-                  act("scan", { code: new FormData(f).get("code") }, (r) => {
-                    say("Admitted · " + r.title + " · " + r.label);
-                    f.reset();
-                  });
+                  act<{ title: string; label: string }>(
+                    "scan",
+                    { code: new FormData(f).get("code") },
+                    (r) => {
+                      say("Admitted · " + r.title + " · " + r.label);
+                      f.reset();
+                    },
+                  );
                 }}
               >
                 <label>

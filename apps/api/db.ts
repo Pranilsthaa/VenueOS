@@ -12,7 +12,7 @@ export const open = (path?: string) => new PGlite(path);
 type DB = ReturnType<typeof open>;
 type Query = Pick<DB, "query">;
 export async function rows(db: Query, q: string, ...params: unknown[]) {
-  return (await db.query<Record<string, any>>(q, params)).rows;
+  return (await db.query<Record<string, unknown>>(q, params)).rows;
 }
 export async function one(db: Query, q: string, ...params: unknown[]) {
   const [row] = await rows(db, q, ...params);
@@ -78,6 +78,7 @@ export async function publish(db: DB, org: number, input: unknown) {
 export async function setup(db: DB, seed = false) {
   await db.exec(readFileSync("packages/database/001.sql", "utf8"));
   await db.exec(readFileSync("packages/database/002.sql", "utf8"));
+  await db.exec(readFileSync("packages/database/003.sql", "utf8"));
   if (!seed) return;
   const names = [
     "Afterglow Music Festival",
@@ -129,7 +130,7 @@ export async function setup(db: DB, seed = false) {
         )
       ).length
     )
-      await publish(db, org, {
+      await publish(db, Number(org), {
         venue: v.id,
         title,
         starts: new Date(Date.now() + (i + 1) * 604800000).toISOString(),
@@ -147,11 +148,13 @@ export async function membership(db: DB, user: string) {
 export async function hold(db: DB, user: string, input: unknown) {
   const {
     id,
+    promo,
     labels: requested,
     quantity,
   } = z
     .object({
       id: z.int(),
+      promo: z.string().trim().toUpperCase().max(30).optional(),
       labels: z.array(z.string().max(5)).min(1).max(10).optional(),
       quantity: z.int().min(1).max(10).optional(),
     })
@@ -175,13 +178,25 @@ export async function hold(db: DB, user: string, input: unknown) {
       : requested!;
     if (event.general && labels.length !== quantity)
       throw new ConflictException("Insufficient capacity");
+    const discount = promo
+      ? (
+          await one(
+            t,
+            "select discount from promotions where event=$1 and code=$2",
+            id,
+            promo,
+          )
+        ).discount
+      : 0;
     const o = await one(
       t,
-      "insert into orders(id,event,buyer,expires,total) select $1,id,$2,now()+interval '10 minutes',price*$3 from events where id=$4 and starts>now() returning *",
+      "insert into orders(id,event,buyer,expires,total,promotion) select $1,id,$2,now()+interval '10 minutes',round(price::numeric*$3*(100-$5::int)/100),$6 from events where id=$4 and starts>now() returning *",
       crypto.randomUUID(),
       user,
       labels.length,
       id,
+      discount,
+      promo || null,
     );
     const seats = await rows(
       t,

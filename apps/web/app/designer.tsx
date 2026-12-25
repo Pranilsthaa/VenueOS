@@ -28,8 +28,8 @@ export default function Designer({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          let d = new FormData(e.currentTarget);
-          let n = Number(d.get("columns"));
+          const d = new FormData(e.currentTarget);
+          const n = Number(d.get("columns"));
           change(
             Array.from({ length: n * Number(d.get("rows")) }, (_, i) => ({
               x: 300 + ((i % n) - (n - 1) / 2) * 34,

@@ -80,7 +80,7 @@ class Api {
     res
       .type("image/jpeg")
       .set("X-Content-Type-Options", "nosniff")
-      .send(Buffer.from(jpeg));
+      .send(Buffer.from(z.instanceof(Uint8Array).parse(jpeg)));
   }
   @Get("state") async state(
     @Req() req: Request,
@@ -119,6 +119,16 @@ class Api {
       tickets,
       venues,
       bookings,
+      expenses: await rows(
+        db,
+        "select x.* from expenses x join events e on x.event=e.id where e.org=$1",
+        org ?? null,
+      ),
+      promotions: await rows(
+        db,
+        "select x.* from promotions x join events e on x.event=e.id where e.org=$1",
+        org ?? null,
+      ),
       demo,
       org: org
         ? (await one(db, "select name from organizations where id=$1", org))
@@ -128,7 +138,7 @@ class Api {
   }
   @Post(":action") async act(
     @Param("action") action: string,
-    @Body() body: any,
+    @Body() body: Record<string, unknown>,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
@@ -151,7 +161,30 @@ class Api {
         );
       else {
         const org = await membership(db, staff);
-        if (action === "scan") result = await scan(db, org, body.code);
+        if (action === "expense")
+          result = await one(
+            db,
+            "insert into expenses(event,description,amount) select id,$3,$4 from events where org=$1 and id=$2 returning id",
+            org,
+            z.int().parse(body.event),
+            z.string().trim().min(2).max(80).parse(body.description),
+            z.int().positive().parse(body.amount),
+          );
+        else if (action === "promo")
+          result = await one(
+            db,
+            "insert into promotions(event,code,discount) select id,$3,$4 from events where org=$1 and id=$2 returning code",
+            org,
+            z.int().parse(body.event),
+            z
+              .string()
+              .trim()
+              .toUpperCase()
+              .regex(/^[A-Z0-9]{3,30}$/)
+              .parse(body.code),
+            z.int().min(1).max(100).parse(body.discount),
+          );
+        else if (action === "scan") result = await scan(db, org, body.code);
         else if (action === "publish") result = await publish(db, org, body);
         else if (action === "venue") {
           const v = venue.parse(body);
@@ -187,7 +220,8 @@ async function main() {
   await setup(db, demo);
   const app = await NestFactory.create(App);
   io.attach(app.getHttpServer(), {
-    transports: ["websocket"],
+    addTrailingSlash: false,
+    transports: ["websocket", "polling"],
     path: "/api/live",
   });
   await app.listen(4000, "127.0.0.1");

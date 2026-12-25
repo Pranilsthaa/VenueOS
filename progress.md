@@ -1,11 +1,12 @@
 # VenueOS progress
 
-Empty remote verified. Node 24 available. Supabase Auth settings request blocked by proxy.
+Local demo verified on Node 24. Checked items describe the tested local scope. Open items include partial implementations. See HANDOFF.md for the next steps.
 
 ## Phase 1 — Foundation
 - [x] Repository structure
 - [ ] Infrastructure
-- [ ] Database
+- [x] Local database and additive migrations
+- [ ] Neon database
 - [ ] Authentication
 - [x] Organization model
 - [x] Design tokens
@@ -14,23 +15,26 @@ Empty remote verified. Node 24 available. Supabase Auth settings request blocked
 
 ## Phase 2 — Core product
 - [x] Dashboard
-- [ ] Events
-- [ ] Venue management
+- [x] Event publishing
+- [ ] Event editing and cancellation
+- [x] Venue creation and editing
+- [ ] Venue archiving
 - [ ] Real database-backed CRUD operations
-- [ ] Media storage
+- [x] Local JPEG storage
+- [ ] Neon Object Storage
 
 ## Phase 3 — Venue designer
 - [x] Canvas editor
 - [x] Seating generation
 - [x] Layout persistence
-- [ ] Layout publishing
+- [x] Layout publishing via event snapshot
 - [ ] Version control
 
 ## Phase 4 — Ticketing
 - [x] Performance inventory
 - [ ] Ticket categories
 - [x] Reservation engine
-- [ ] Real-time updates
+- [x] Real-time updates
 - [x] Concurrency testing
 
 ## Phase 5 — Customer experience
@@ -45,8 +49,9 @@ Empty remote verified. Node 24 available. Supabase Auth settings request blocked
 - [x] QR check-in (photo upload and code entry)
 - [ ] Booking management
 - [x] Attendees
-- [ ] Promotions
-- [ ] Finance
+- [x] Promotions (event-specific percentage codes)
+- [x] Expense entry and net sales
+- [ ] Finance exports and refunds
 - [ ] Analytics
 
 ## Phase 7 — Quality
@@ -71,3 +76,7 @@ Production build passed. Playwright verified layout generation and persistence a
 ## Admission and media checkpoint
 
 Six isolated tests passed. General admission sold 72 of 72 places across twelve competing nine-ticket requests. Chromium verified cover upload, retrieval and QR photo decoding. Covers use local PostgreSQL bytea. Live camera streaming and Neon Object Storage remain open.
+
+## Finance and release checkpoint
+
+Migration 003 adds expenses and promotions. Verified event-scoped discounts, net sales inputs and the discounted order amount. Fixed Socket.IO forwarding and verified live holds and releases between two browsers. Clean npm ci, seed, ESLint, formatting, strict typecheck and production build passed. Seven database tests and two Chromium tests passed. Cloud installation and startup instructions saved as a draft. Publication and hosted integration tests are outstanding.

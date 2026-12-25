@@ -27,6 +27,18 @@ test("design, publish, book and scan", async ({ page: p }) => {
   await p.getByLabel("Cover image").setInputFiles("docs/screens/dashboard.png");
   await click("Publish event");
   await expect(p.getByRole("heading", { name: title })).toBeVisible();
+  await click("Overview");
+  await click("Finance & promotions");
+  await p.locator("select").last().selectOption({ label: title });
+  await fill("Code", "SAVE20");
+  await fill("Discount (%)", "20");
+  await click("Save promo");
+  await expect(p.getByText("SAVE20 · 20% off")).toBeVisible();
+  await p.locator("select").first().selectOption({ label: title });
+  await fill("Description", "Lights");
+  await fill("Amount (NPR)", "100");
+  await click("Save expense");
+  await expect(p.getByText("Lights · NPR 100")).toBeVisible();
   await click("Discover");
   await expect(p.locator("img.poster").first()).toHaveJSProperty(
     "complete",
@@ -42,7 +54,9 @@ test("design, publish, book and scan", async ({ page: p }) => {
     .toBeGreaterThan(0);
   await p.getByRole("heading", { name: title }).click();
   await click("A1");
+  await fill("Promo code", "save20");
   await click("Reserve seats");
+  await expect(p.getByText("A1 · NPR 400")).toBeVisible();
   await fill("Email", "guest@example.org");
   await click("Simulate payment");
   const code = await p.locator("code").innerText();
@@ -57,4 +71,23 @@ test("design, publish, book and scan", async ({ page: p }) => {
   await fill("Ticket code", code);
   await click("Admit guest");
   await expect(p.getByText(/already processed/)).toBeVisible();
+});
+
+test("seat holds reach a second browser before periodic refresh", async ({
+  browser,
+  page,
+}) => {
+  const other = await browser.newPage();
+  for (const p of [page, other]) {
+    await p.goto("http://127.0.0.1:3000");
+    await p.getByRole("heading", { name: "Afterglow Music Festival" }).click();
+  }
+  const seat = other.getByRole("button", { name: "B5", exact: true });
+  await expect(seat).toBeEnabled();
+  await page.getByRole("button", { name: "B5", exact: true }).click();
+  await page.getByText("Reserve seats").click();
+  await expect(seat).toBeDisabled({ timeout: 4000 });
+  await page.getByText("Release seats").click();
+  await expect(seat).toBeEnabled({ timeout: 4000 });
+  await other.close();
 });

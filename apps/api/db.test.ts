@@ -71,3 +71,15 @@ test("concurrent general admission purchases cannot exceed venue capacity", asyn
     72,
   );
 });
+test("promotion scoped to one event, server calculates total", async () => {
+  await db.query("insert into promotions values(1,'EARLY',25)");
+  await assert.rejects(
+    hold(db, "buyer", { id: 2, labels: ["F1"], promo: "early" }),
+  );
+  const order = await hold(db, "buyer", {
+    id: 1,
+    labels: ["F1", "F2"],
+    promo: "early",
+  });
+  assert.equal(order.total, 225000);
+});

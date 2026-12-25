@@ -30,6 +30,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.66.1",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
@@ -38,19 +39,21 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "turbo": "^2.11.17",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0"
   },
   "scripts": {
-    "dev": "concurrently -k \"tsx watch apps/api/main.ts\" \"next dev apps/web --webpack\"",
+    "dev": "concurrently -k \"tsx watch apps/api/main.ts\" \"next dev apps/web --webpack -H 127.0.0.1\"",
     "build": "tsc && next build apps/web --webpack",
-    "start": "concurrently -k \"node dist/main.js\" \"next start apps/web\"",
+    "start": "concurrently -k \"node dist/main.js\" \"next start apps/web -H 127.0.0.1\"",
     "typecheck": "tsc --noEmit && tsc -p apps/web --noEmit",
     "test": "tsx --test apps/api/*.test.ts",
     "test:e2e": "playwright test",
-    "lint": "prettier --check \"apps/api/*.ts\" \"apps/web/app/*.{tsx,css}\"",
+    "lint": "eslint apps e2e && prettier --check \"apps/api/*.ts\" \"apps/web/app/*.{ts,tsx,css}\"",
     "db:migrate": "tsx apps/api/setup.ts",
     "db:seed": "tsx apps/api/setup.ts --seed",
     "demo": "VENUE_DEMO=1 npm run dev"
