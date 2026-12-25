@@ -1,19 +1,19 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
+  check,
+  customType,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
   pgTable,
+  primaryKey,
   serial,
   text,
-  integer,
   timestamp,
-  uuid,
-  jsonb,
-  boolean,
-  customType,
   unique,
-  foreignKey,
-  primaryKey,
-  index,
-  check,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 type Layout = { label: string; x: number; y: number }[];

@@ -1,6 +1,6 @@
 # Architecture
 
-Next.js App Router proxies same-origin requests to a NestJS modular monolith. Server-side membership checks scope writes. PostgreSQL transactions own ticket allocation and check-in. Use local embedded PostgreSQL (PGlite) in a single API process for offline development. Hosted deployments require independent Supabase token verification, pooled Neon PostgreSQL and object storage. Keep credentials outside source control.
+Next.js App Router proxies same-origin requests to a NestJS modular monolith. Server-side membership checks scope writes. PostgreSQL transactions own ticket allocation and check-in. Use local PostgreSQL or pooled Neon PostgreSQL through DATABASE_URL. NestJS verifies Supabase tokens. Hosted object storage remains outstanding. Keep credentials outside source control.
 
 ## Code boundaries
 
@@ -13,14 +13,14 @@ The two npm projects build independently. The HTTP contract below connects them.
 | `backend/src/booking` | Reserve inventory, calculate discounted prices, release holds and issue tickets |
 | `backend/src/organizer` | Check membership, save venues, publish events, manage promotions and expenses, and admit guests |
 | `backend/src/workspace` | Read scoped workspace state, summarize sales, serve covers and report database readiness |
-| `backend/src/database` | Define the Drizzle schema, initialize PGlite, apply migrations and seed the local demo |
+| `backend/src/database` | Define the Drizzle schema, initialize the PostgreSQL pool, apply migrations and seed the local demo |
 | `front/app` | Define App Router pages, layouts, metadata, loading states and error boundaries |
 | `front/features` | Own each workflow's forms, rendering and local state |
 | `front/shared` | Provide the shell, client models, HTTP client, live state hook, formatting and media helpers |
 
-Each Nest feature keeps its controller, service and request schemas together. Controllers handle HTTP and delegate to services. The global StandardSchemaValidationPipe checks the Zod schemas declared on request bodies. AppModule registers DrizzleModule once. Each service receives the typed PGlite database through `@InjectDrizzle()`. Nest closes the client at shutdown. Feature services use the Drizzle query builder and transactions directly. PostgreSQL expressions handle time, UUIDs and inventory aggregates.
+Each Nest feature keeps its controller, service and request schemas together. Controllers handle HTTP and delegate to services. The global StandardSchemaValidationPipe checks the Zod schemas declared on request bodies. AppModule registers DrizzleModule once. Each service receives the typed PostgreSQL database through `@InjectDrizzle()`. Nest closes the client at shutdown. Feature services use the Drizzle query builder and transactions directly. PostgreSQL expressions handle time, UUIDs and inventory aggregates.
 
-The application, seed command and database tests use the same [Drizzle schema](backend/src/database/schema.ts) and migration runner. Drizzle Kit reads `backend/drizzle.config.ts` and writes SQL and snapshots to `backend/database/drizzle`. See the [migration workflow](README.md#drizzle-workflow).
+The application, seed command and database tests use the same [Drizzle schema](backend/src/database/schema.ts). The migration command and tests share the migration runner. Drizzle Kit reads `backend/drizzle.config.ts` and writes SQL and snapshots to `backend/database/drizzle`. See the [migration workflow](README.md#drizzle-workflow).
 
 For checkout, follow `front/features/booking/Checkout.tsx` through `shared/api.ts` to `BookingController.hold` and `BookingService.hold`. The service locks the event, calculates the group price and assigns all seats in one transaction. A successful POST triggers a refresh. The client ignores stale responses and polls every 15 seconds as a fallback.
 

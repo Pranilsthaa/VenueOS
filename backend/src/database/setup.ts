@@ -1,22 +1,15 @@
-import { migrate } from "drizzle-orm/pglite/migrator";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { and, eq } from "drizzle-orm";
-import { type DB, one, open } from "./database";
+import { type DB, one } from "./database";
 import { events, members, organizations, venues } from "./schema";
 import { publish } from "../organizer/events.queries";
 
-export async function connect(path: string, seed = false) {
-  const db = open(path);
-  try {
-    await setup(db, seed);
-    return db;
-  } catch (error) {
-    await db.$client.close();
-    throw error;
-  }
-}
-
-export async function setup(db: DB, seed = false) {
-  await migrate(db, { migrationsFolder: "database/drizzle" });
+export async function setup(
+  db: DB,
+  seed = false,
+  migrationsSchema = "drizzle",
+) {
+  await migrate(db, { migrationsFolder: "database/drizzle", migrationsSchema });
   if (!seed) return;
   const shows = [
     ["Afterglow Music Festival", "Echo Grounds", "Kathmandu"],

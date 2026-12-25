@@ -1,11 +1,17 @@
+import { Pool } from "pg";
 import { ConflictException } from "@nestjs/common";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/pglite";
-import { PGlite } from "@electric-sql/pglite";
+import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "./schema";
 
-export function open(path?: string) {
-  return drizzle(new PGlite(path), { schema });
+export function open(connectionString: string, options?: string) {
+  const pool = new Pool({
+    connectionString,
+    options,
+    enableChannelBinding: true,
+    connectionTimeoutMillis: 15000,
+  });
+  return drizzle(pool, { schema });
 }
 export type DB = ReturnType<typeof open>;
 

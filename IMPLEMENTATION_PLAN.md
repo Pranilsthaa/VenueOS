@@ -32,3 +32,11 @@ Before deployment, verify hosted session restoration on direct entry and measure
 DrizzleModule now manages the local connection. The typed schema and journal cover the original migrations. Verified fresh setup, adoption of legacy data, repeat seeding, database tests and both production browser journeys. See the [database workflow](README.md#drizzle-workflow).
 
 Next, validate the schema against the intended hosted database and verify booking and payment transactions using independent PostgreSQL connections.
+
+### Local migration commands
+
+Verified that Drizzle Kit and the npm migration script share the PGlite journal on a disposable database. Hosted PostgreSQL remains unverified.
+
+## PostgreSQL provider switch
+
+Completed the Neon schema migration and verified pooled reads. DATABASE_URL selects Neon or local PostgreSQL. Supabase remains the identity provider. Verified concurrent holds, general admission capacity and payment retries against local PostgreSQL. Next verify hosted member access and repeat concurrency checks on a disposable branch.

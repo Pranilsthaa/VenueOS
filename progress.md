@@ -125,3 +125,13 @@ Hosted sign-in restoration and performance at production data volumes remain unv
 - [x] Verified conflicts for a stale venue version, a duplicate promotion and an attempt to create a promotion for another organization.
 
 Only disposable PGlite databases were used. Hosted PostgreSQL migrations and multi-connection locking remain unverified.
+
+## Local Drizzle Kit migration fix
+
+Configured Drizzle Kit to use the application's PGlite data path. On Node 24, two direct migrations followed by npm run db:migrate kept one journal entry and nine public tables in a disposable database. Backend typecheck, seven tests, build and migration history checks passed. The running API's data directory was left untouched.
+
+## Neon PostgreSQL and Supabase Auth
+
+- Replaced PGlite with node-postgres. The backend loads its own .env. The configured Neon direct and pooled endpoints both reported empty public and drizzle schemas before migration. Applied the baseline via the direct connection and verified all nine tables and one journal entry via the pool. No demo seed or historical data import ran on Neon.
+- Node 24 local PostgreSQL 18 checks passed for migration, repeat migration via Drizzle Kit, seeding, seven pooled database tests and two Chromium journeys. Both projects passed typecheck and production builds. NestJS served health and returned 401 for anonymous state access with demo mode disabled.
+- Pending work includes authenticated Supabase sign-in with a provisioned membership and hosted concurrency testing. The old local data directory is preserved.

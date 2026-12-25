@@ -7,13 +7,21 @@ import { setup } from "../src/database/setup";
 import { BookingService } from "../src/booking/booking.service";
 import { OrganizerService } from "../src/organizer/organizer.service";
 import { reservation } from "../src/booking/booking.schemas";
-const db = open();
+import { databaseUrl } from "../src/config";
+const namespace = "venue_test_" + crypto.randomUUID().replaceAll("-", "");
+const db = open(databaseUrl({ test: true }), "-c search_path=" + namespace);
 const booking = new BookingService(db);
 const organizer = new OrganizerService(db);
 const buyer = "buyer";
 const outsider = "visitor";
-before(() => setup(db, true));
-after(() => db.$client.close());
+before(() => setup(db, true, namespace));
+after(async () => {
+  try {
+    await db.$client.query(`DROP SCHEMA IF EXISTS "${namespace}" CASCADE`);
+  } finally {
+    await db.$client.end();
+  }
+});
 const reserve = (...labels: string[]) => booking.hold(buyer, { id: 1, labels });
 test("50 simultaneous holds have one winner", async () => {
   const results = await Promise.allSettled(
