@@ -30,7 +30,7 @@ import {
   pay,
   scan,
 } from "./db";
-const db = open(".data");
+const db = open(process.env.VENUE_DATA || ".data");
 const demo = process.env.VENUE_DEMO === "1";
 const io = new Server();
 async function identity(req: Request, res: Response) {

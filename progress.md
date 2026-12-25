@@ -7,22 +7,22 @@ Empty remote verified. Node 24 available. Supabase Auth settings request blocked
 - [ ] Infrastructure
 - [ ] Database
 - [ ] Authentication
-- [ ] Organization model
-- [ ] Design tokens
+- [x] Organization model
+- [x] Design tokens
 - [ ] UI component system
-- [ ] Application shell
+- [x] Application shell
 
 ## Phase 2 — Core product
-- [ ] Dashboard
+- [x] Dashboard
 - [ ] Events
 - [ ] Venue management
 - [ ] Real database-backed CRUD operations
 - [ ] Media storage
 
 ## Phase 3 — Venue designer
-- [ ] Canvas editor
-- [ ] Seating generation
-- [ ] Layout persistence
+- [x] Canvas editor
+- [x] Seating generation
+- [x] Layout persistence
 - [ ] Layout publishing
 - [ ] Version control
 
@@ -34,24 +34,24 @@ Empty remote verified. Node 24 available. Supabase Auth settings request blocked
 - [x] Concurrency testing
 
 ## Phase 5 — Customer experience
-- [ ] Public event discovery
-- [ ] Event details
-- [ ] Seat selection
-- [ ] Checkout
+- [x] Public event discovery
+- [x] Event details
+- [x] Seat selection
+- [x] Checkout
 - [x] Payment simulation
-- [ ] Digital tickets
+- [x] Digital tickets
 
 ## Phase 6 — Operations
 - [ ] QR check-in
 - [ ] Booking management
-- [ ] Attendees
+- [x] Attendees
 - [ ] Promotions
 - [ ] Finance
 - [ ] Analytics
 
 ## Phase 7 — Quality
 - [x] Demo data
-- [ ] Automated tests
+- [x] Automated tests
 - [ ] Visual refinement
 - [ ] Responsive testing
 - [ ] Accessibility
@@ -63,3 +63,7 @@ Empty remote verified. Node 24 available. Supabase Auth settings request blocked
 ## Backend checkpoint
 
 Local migration and seed completed twice. Five isolated tests passed, including 50 competing holds. PGlite serializes transactions. Neon CLI 9.23.0 init timed out twice. Hosted deployment and general admission concurrency remain unverified.
+
+## Web checkpoint
+
+Production build passed. Playwright verified layout generation and persistence after reload, event publication, discovery, checkout, digital ticket, mobile code entry and duplicate rejection. Cards use original SVG art. Local demo only. Remaining items include camera scanning, full CRUD and hosted identity.
