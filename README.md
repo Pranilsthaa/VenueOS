@@ -35,6 +35,8 @@ Next.js uses Turbopack for development and production builds. It serves port 300
 3. Use Discover to reserve seats or general admission. Confirm the discounted total and simulate payment within ten minutes.
 4. Open My tickets and print a pass. Check-in accepts a QR photo or the copied ticket code. Only the organizer for that event can admit a guest.
 
+Each workspace screen has a [direct URL](architecture.md#frontend-routes). Open `/discover` to browse events, or visit `/tickets` to resume a hold before it expires. Use the same browser profile or signed-in account.
+
 ## Verification and deployment
 
 Run `npm run lint`, `npm run typecheck` and `npm run build` in each folder. Run `npm test` in backend for the database suite. Stop development servers before testing production builds. Run the following from the repository root in three separate terminals.

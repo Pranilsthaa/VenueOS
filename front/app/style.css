@@ -32,7 +32,12 @@ body > div {
   color: var(--text);
   min-height: 100vh;
 }
+a {
+  color: inherit;
+  text-decoration: none;
+}
 button,
+a,
 input,
 select {
   font: inherit;
@@ -42,7 +47,8 @@ select {
   border-radius: 8px;
   padding: 10px 14px;
 }
-button {
+button,
+a {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -51,7 +57,7 @@ button {
   font-weight: 520;
   transition: 0.18s;
 }
-button:hover:not(:disabled) {
+:is(button, a):hover:not(:disabled) {
   background: var(--soft);
   color: var(--accent);
 }
@@ -59,12 +65,12 @@ button:disabled {
   cursor: default;
   opacity: 0.45;
 }
-button.primary {
+:is(button, a).primary {
   background: #6554e8;
   color: white;
   border-color: transparent;
 }
-button.primary:hover:not(:disabled) {
+:is(button, a).primary:hover:not(:disabled) {
   background: #5543da;
   color: white;
 }
@@ -104,18 +110,18 @@ aside small {
   letter-spacing: 1.3px;
   font-size: 10px;
 }
-aside button,
+aside :is(button, a),
 header button {
   border: none;
   color: var(--sub);
 }
-aside button {
+aside :is(button, a) {
   width: 100%;
   justify-content: start;
   gap: 13px;
   margin: 2px 0;
 }
-.active {
+aside a.active {
   color: var(--accent);
   background: var(--soft);
 }
@@ -322,7 +328,7 @@ code {
 .compact aside :is(span, small, footer) {
   display: none;
 }
-.compact aside button {
+.compact aside :is(button, a) {
   justify-content: center;
 }
 @media (max-width: 950px) {
@@ -350,7 +356,7 @@ code {
   .toggle {
     display: none;
   }
-  aside button {
+  aside :is(button, a) {
     font-size: 9px;
     gap: 5px;
     flex-direction: column;
@@ -382,7 +388,8 @@ code {
 @media print {
   aside,
   header,
-  button {
+  button,
+  a {
     display: none;
   }
   .body {

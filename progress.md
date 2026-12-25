@@ -107,3 +107,12 @@ All verification used in-memory PGlite. Hosted authentication, independent Postg
 - [x] Ran migration and seed commands against temporary databases. Checked public health, missing cover (404), missing token (401) and invalid hold (400).
 
 Hosted identity, pooled PostgreSQL concurrency and deployment remain unverified. No existing application data was migrated or reset.
+
+## Next.js page routing
+
+- [x] Installed the Vercel next-performance skill in front. Replaced screen and ID state with twelve typed App Router routes, shared layouts and route-level loading and error handling.
+- [x] Restored unexpired holds by buyer and event. Verified checkout after reload, Back and Forward, and resuming from My tickets.
+- [x] Verified venue editor direct entry and reload, missing-event UI and release. The production overview loaded 11 scripts without Konva, which loaded on editor navigation.
+- [x] Both Node 24 projects passed lint, typecheck and production build. Seven database tests and both production Chromium journeys passed with disposable local data.
+
+Hosted sign-in restoration and performance at production data volumes remain unverified.

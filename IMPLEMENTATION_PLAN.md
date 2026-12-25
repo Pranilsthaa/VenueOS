@@ -19,4 +19,10 @@ Completed the [layer and feature split](architecture.md#code-boundaries) and swi
 
 Replaced the intermediate Workspace and Store wrappers with BookingModule, OrganizerModule and WorkspaceModule. DatabaseModule provides one local database. The Nest CLI builds the production entry point, and CI runs the compiled API. Both browser journeys and seven service tests passed with local data. See [architecture](architecture.md#code-boundaries) for the request flow.
 
-Next, verify hosted sessions and implement pooled PostgreSQL access. Repeat competing reservations across independent connections before enabling hosted sales. Keep the existing HTTP routes stable and add coverage for recovering an active hold after refresh.
+Next, verify hosted sessions and implement pooled PostgreSQL access. Repeat competing reservations across independent connections before enabling hosted sales. Keep the existing HTTP routes stable.
+
+## Next.js page routing
+
+All twelve screens now use [App Router pages](architecture.md#frontend-routes). Verified checkout recovery through reload and browser history against production builds. The editor loads its canvas dependency on demand.
+
+Before deployment, verify hosted session restoration on direct entry and measure the workspace payload with a large event catalog. The local API currently returns the full authorized snapshot.

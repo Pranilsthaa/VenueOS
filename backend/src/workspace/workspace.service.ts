@@ -39,6 +39,14 @@ export class WorkspaceService {
        order by e.starts`,
       org,
     );
+    const holds = await rows(
+      db,
+      `select o.id, o.event, o.expires, o.total, array_agg(s.label order by s.label) as labels
+       from orders o join seats s on s.booking=o.id
+       where o.buyer=$1 and o.paid is null and o.expires>now()
+       group by o.id order by o.expires`,
+      buyer,
+    );
     const tickets = await rows(
       db,
       "select s.code,s.label,s.event,s.scanned from seats s join orders o on o.id=s.booking where o.buyer=$1 and o.paid is not null",
@@ -67,6 +75,7 @@ export class WorkspaceService {
     return {
       events,
       tickets,
+      holds,
       venues,
       bookings,
       expenses,

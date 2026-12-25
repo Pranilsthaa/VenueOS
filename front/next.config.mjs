@@ -1,5 +1,6 @@
 export default {
   devIndicators: false,
+  typedRoutes: true,
   turbopack: { root: import.meta.dirname },
   async rewrites() {
     return [

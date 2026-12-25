@@ -14,13 +14,26 @@ The two npm projects build independently. The HTTP contract below connects them.
 | `backend/src/organizer` | Check membership, save venues, publish events, manage promotions and expenses, and admit guests |
 | `backend/src/workspace` | Read scoped workspace state, summarize sales, serve covers and report database readiness |
 | `backend/src/database` | Open and close the shared PGlite instance, apply local migrations and expose common query helpers |
-| `front/app/page.tsx` | Compose the selected screen and coordinate navigation and active holds |
-| `front/app/features` | Own each workflow's forms, rendering and local state |
-| `front/app/shared` | Provide the shell, client models, HTTP client, live state hook, formatting and media helpers |
+| `front/app` | Define App Router pages, layouts, metadata, loading states and error boundaries |
+| `front/features` | Own each workflow's forms, rendering and local state |
+| `front/shared` | Provide the shell, client models, HTTP client, live state hook, formatting and media helpers |
 
 Each Nest feature keeps its controller, service and request schemas together. Controllers handle HTTP and delegate to services. The global StandardSchemaValidationPipe checks the Zod schemas declared on request bodies. Services receive the database through constructor injection. DatabaseModule exports one connection to all three features. SQL migrations live in `backend/database`.
 
-For checkout, follow `front/app/features/booking/Checkout.tsx` through `shared/api.ts` to `BookingController.hold` and `BookingService.hold`. The service locks the event, calculates the group price and assigns all seats in one transaction. A successful POST triggers a refresh. The client ignores stale responses and polls every 15 seconds as a fallback.
+For checkout, follow `front/features/booking/Checkout.tsx` through `shared/api.ts` to `BookingController.hold` and `BookingService.hold`. The service locks the event, calculates the group price and assigns all seats in one transaction. A successful POST triggers a refresh. The client ignores stale responses and polls every 15 seconds as a fallback.
+
+## Frontend routes
+
+The URL selects the page. Each route has a server `page.tsx` under `front/app/(workspace)`. Parenthesized route groups organize directories without adding URL segments. TypeScript checks links using Next.js typed routes.
+
+| Group | URLs |
+|---|---|
+| Organizer | `/`, `/events`, `/events/new`, `/venues`, `/venues/new`, `/venues/[id]/edit`, `/finance`, `/attendees`, `/check-in` |
+| Box office | `/discover`, `/discover/[id]`, `/tickets` |
+
+The workspace layout keeps one live subscription across navigations. Client features read the authenticated snapshot through `useWorkspace`. The organizer layout redirects nonmembers to discovery. NestJS enforces access on every protected request. The app checks venue and event availability against the client snapshot, so an unknown numeric ID can render the not-found screen after HTTP 200.
+
+The API returns the current buyer's unpaid, unexpired holds with their seat labels. Checkout looks up the active hold for the event in the URL. Reloading preserves the server expiry. My tickets links back to unfinished purchases. No order IDs or credentials are placed in the URL.
 
 ## Current data model
 
@@ -46,7 +59,7 @@ All routes below use /api. POST bodies are JSON. The local API sets a buyer cook
 | Method and path | Input or output |
 |---|---|
 | GET health | Database readiness |
-| GET state | Published events and busy labels, own tickets, member venues, attendee records, expenses, promotions and finance totals |
+| GET state | Published events and busy labels, own active holds and tickets, member venues, attendee records, expenses, promotions and finance totals |
 | GET cover/:id | JPEG for one event |
 | POST venue | name, city, layout of x, y, label objects. Supply id and version for updates |
 | POST publish | title, venue, starts as UTC ISO timestamp, price, optional general and JPEG base64 cover. Returns the event ID |
