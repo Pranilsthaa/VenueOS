@@ -1,0 +1,1 @@
+Use Node 24 and npm workspaces. Keep business rules and authorization in NestJS. Never commit credentials or reset existing data. Use additive migrations. Update progress.md and IMPLEMENTATION_PLAN.md at milestones with verified results and outstanding work. Run typecheck, tests and build before handoff.

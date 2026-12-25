@@ -1,0 +1,9 @@
+node_modules/
+.env*
+!.env.example
+.next/
+dist/
+.data/
+*.tsbuildinfo
+.turbo/
+test-results/
